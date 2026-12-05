@@ -15,11 +15,16 @@ public class UserRegisteredConsumer(
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
     {
+        var rabbitUri = configuration["RabbitMQ:Uri"];
+
+        if (string.IsNullOrWhiteSpace(rabbitUri))
+            throw new InvalidOperationException(
+                "RabbitMQ:Uri is not configured."
+            );
+
         var factory = new ConnectionFactory
         {
-            HostName = configuration["RabbitMQ:Host"],
-            UserName = configuration["RabbitMQ:Username"],
-            Password = configuration["RabbitMQ:Password"]
+            Uri = new Uri(rabbitUri)
         };
 
         await using var connection =
@@ -55,13 +60,12 @@ public class UserRegisteredConsumer(
                         "Invalid UserRegisteredEvent"
                     );
 
-                // Crear un scope para resolver servicios Scoped
-                await using var scope = scopeFactory.CreateAsyncScope();
+                await using var scope =
+                    scopeFactory.CreateAsyncScope();
 
                 var commandService = scope.ServiceProvider
                     .GetRequiredService<ISubscriptionCommandService>();
 
-                // Ejecutar el caso de uso
                 var command = new CreateSubscriptionCommand(
                     message.UserId,
                     null,
@@ -72,7 +76,6 @@ public class UserRegisteredConsumer(
 
                 await commandService.Handle(command);
 
-                // Confirmar procesamiento
                 await channel.BasicAckAsync(
                     args.DeliveryTag,
                     multiple: false
