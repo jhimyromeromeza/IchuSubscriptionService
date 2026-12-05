@@ -137,13 +137,14 @@ using var scope = app.Services.CreateScope();
 var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 context.Database.EnsureCreated();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Swagger en todos los entornos
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    app.MapOpenApi();
-}
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "IAM API v1");
+    options.RoutePrefix = "swagger";
+});
 
 app.UseCors("AngularPolicy");
 app.UseAuthentication();
